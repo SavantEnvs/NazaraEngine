@@ -1,0 +1,11 @@
+project: savantenvs/NazaraEngine
+target: fuzz_ipaddress
+
+testsuite:
+  - https://$MAYHEM_DOMAIN/$MAYHEM_PROJECT/$MAYHEM_TARGET/testsuite.tar
+  - file://mayhem/fuzz_ipaddress/testsuite
+
+cmds:
+  - cmd: /mayhem/fuzz_ipaddress
+    libfuzzer: true
+    timeout: 5
