@@ -245,8 +245,8 @@ namespace Nz
 						// Special case where multiples attachments point simultaneously to the same texture
 						m_pending.attachmentToTextures.emplace(depthStencilOutput, textureId);
 
-						auto inputIt = m_pending.attachmentLastUse.find(depthStencilInput->attachmentId);
-						auto outputIt = m_pending.attachmentLastUse.find(depthStencilInput->attachmentId);
+						auto inputIt = m_pending.attachmentLastUse.find(ResolveAttachmentIndex(depthStencilInput->attachmentId));
+						auto outputIt = m_pending.attachmentLastUse.find(ResolveAttachmentIndex(depthStencilOutput));
 						if (inputIt != m_pending.attachmentLastUse.end() && outputIt != m_pending.attachmentLastUse.end())
 						{
 							if (inputIt->second > outputIt->second)
@@ -414,12 +414,19 @@ namespace Nz
 					MemoryAccessFlags access = MemoryAccess::DepthStencilRead;
 					PipelineStageFlags stages = PipelineStage::FragmentTestsEarly;
 
-					if (std::size_t dsOutputAttachement = framePass.GetDepthStencilOutput(); dsOutputAttachement != FramePass::InvalidAttachmentId)
+					if (std::size_t dsOutputAttachment = framePass.GetDepthStencilOutput(); dsOutputAttachment != FramePass::InvalidAttachmentId)
 					{
-						NazaraAssertMsg(ResolveAttachmentIndex(dsOutputAttachement) == ResolveAttachmentIndex(dsInput->attachmentId), "it's not possible to use a different input and output depth buffer");
-						depthStencilLayout = GetWriteDepthStencilLayout(dsOutputAttachement);
+						NazaraAssertMsg(ResolveAttachmentIndex(dsOutputAttachment) == ResolveAttachmentIndex(dsInput->attachmentId), "it's not possible to use a different input and output depth buffer");
+						depthStencilLayout = GetWriteDepthStencilLayout(dsOutputAttachment);
 						access |= MemoryAccess::DepthStencilWrite;
 						stages |= PipelineStage::FragmentTestsLate;
+
+						if (Barrier* flushBarrier = GetFlushBarrier(dsOutputAttachment))
+						{
+							flushBarrier->layout = GetWriteDepthStencilLayout(dsOutputAttachment);
+							flushBarrier->access |= MemoryAccess::DepthStencilWrite;
+							flushBarrier->stages |= PipelineStage::FragmentTestsEarly | PipelineStage::FragmentTestsLate;
+						}
 					}
 					else
 						depthStencilLayout = TextureLayout::DepthStencilReadOnly;
@@ -557,8 +564,8 @@ namespace Nz
 				}
 
 				textureStates[textureId].currentLayout = state.finalLayout;
-				textureStates[textureId].flushedAccesses |= state.flushedAccesses;
-				textureStates[textureId].flushedStages |= state.flushedStages;
+				textureStates[textureId].flushedAccesses |= state.invalidatedAccesses | state.flushedAccesses;
+				textureStates[textureId].flushedStages |= state.invalidatedStages | state.flushedStages;
 			}
 		}
 	}
