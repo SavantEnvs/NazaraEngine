@@ -88,7 +88,7 @@ namespace Nz
 		allocationData.offset = bestBlock.alignedOffset;
 		allocationData.size = size;
 
-		bestBlock.block->freeOffset += size;
+		bestBlock.block->freeOffset = bestBlock.alignedOffset + size;
 		m_nextAllocationIndex++;
 
 		return allocationData;
