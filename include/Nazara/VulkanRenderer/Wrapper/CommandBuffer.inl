@@ -419,6 +419,11 @@ namespace Nz::Vk
 		return *m_pool;
 	}
 
+	inline std::mutex& CommandBuffer::GetPoolMutex()
+	{
+		return m_pool->GetMutex();
+	}
+
 	inline void CommandBuffer::ImageBarrier(VkPipelineStageFlags srcStageMask, VkPipelineStageFlags dstStageMask, VkDependencyFlags dependencyFlags, VkAccessFlags srcAccessMask, VkAccessFlags dstAccessMask, VkImageLayout oldLayout, VkImageLayout newLayout, VkImage image, const VkImageSubresourceRange& subresourceRange)
 	{
 		VkImageMemoryBarrier imageBarrier = {

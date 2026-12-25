@@ -5,6 +5,7 @@
 #include <Nazara/VulkanRenderer/Wrapper/Device.hpp>
 #include <Nazara/Core/Error.hpp>
 #include <Nazara/Core/ErrorFlags.hpp>
+#include <Nazara/Core/ThreadLocalData.hpp>
 #include <Nazara/VulkanRenderer/VulkanDescriptorSetLayoutCache.hpp>
 #include <Nazara/VulkanRenderer/Wrapper/CommandBuffer.hpp>
 #include <Nazara/VulkanRenderer/Wrapper/CommandPool.hpp>
@@ -27,7 +28,7 @@ namespace Nz
 			{
 			}
 
-			EnumArray<QueueType, Vk::CommandPool> commandPools;
+			ThreadLocalData<EnumArray<QueueType, Vk::CommandPool>> commandPools;
 			VulkanDescriptorSetLayoutCache setLayoutCache;
 		};
 
@@ -46,9 +47,20 @@ namespace Nz
 				WaitAndDestroyDevice();
 		}
 
-		AutoCommandBuffer Device::AllocateCommandBuffer(QueueType queueType)
+		std::pair<AutoCommandBuffer, std::unique_lock<std::mutex>> Device::AllocateCommandBuffer(QueueType queueType)
 		{
-			return m_internalData->commandPools[queueType].AllocateCommandBuffer(VK_COMMAND_BUFFER_LEVEL_PRIMARY);
+			auto& commandPools = m_internalData->commandPools.GetOrCreate();
+			if (!commandPools[queueType].IsValid())
+			{
+				if (!commandPools[queueType].Create(*this, m_defaultQueues[queueType], VK_COMMAND_POOL_CREATE_TRANSIENT_BIT))
+				{
+					NazaraError("failed to create command pool: {0}", TranslateVulkanError(commandPools[queueType].GetLastErrorCode()));
+					return {};
+				}
+			}
+
+			std::unique_lock lock(commandPools[queueType].GetMutex());
+			return { commandPools[queueType].AllocateCommandBuffer(VK_COMMAND_BUFFER_LEVEL_PRIMARY), std::move(lock) };
 		}
 
 		bool Device::Create(const Vk::PhysicalDevice& deviceInfo, const VkDeviceCreateInfo& createInfo, const VkAllocationCallbacks* allocator)
@@ -168,13 +180,6 @@ namespace Nz
 					if (std::find(queueBegin, queueEnd, familyInfo.familyIndex) == queueEnd)
 						break;
 				}
-
-				Vk::CommandPool& commandPool = m_internalData->commandPools[queueType];
-				if (!commandPool.Create(*this, m_defaultQueues[queueType], VK_COMMAND_POOL_CREATE_TRANSIENT_BIT))
-				{
-					NazaraError("failed to create command pool: {0}", TranslateVulkanError(commandPool.GetLastErrorCode()));
-					return false;
-				}
 			}
 
 			assert(GetDefaultFamilyIndex(QueueType::Transfer) != InvalidQueue);
@@ -215,7 +220,10 @@ namespace Nz
 				vkGetDeviceBufferMemoryRequirements,
 				vkGetDeviceImageMemoryRequirements,
 #endif
-				nullptr //< vkGetMemoryWin32HandleKHR
+				nullptr, //< vkGetMemoryWin32HandleKHR
+#if VMA_GET_PHYSICAL_DEVICE_PROPERTIES2
+				m_instance.vkGetPhysicalDeviceProperties2,
+#endif
 			};
 
 			VmaAllocatorCreateInfo allocatorInfo = {};

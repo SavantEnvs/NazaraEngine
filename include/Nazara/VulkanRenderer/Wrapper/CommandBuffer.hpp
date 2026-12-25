@@ -93,6 +93,7 @@ namespace Nz::Vk
 			inline VkResult GetLastErrorCode() const;
 			inline CommandPool& GetPool();
 			inline const CommandPool& GetPool() const;
+			inline std::mutex& GetPoolMutex();
 
 			inline void ImageBarrier(VkPipelineStageFlags srcStageMask, VkPipelineStageFlags dstStageMask, VkDependencyFlags dependencyFlags, VkAccessFlags srcAccessMask, VkAccessFlags dstAccessMask, VkImageLayout oldLayout, VkImageLayout newLayout, VkImage image, const VkImageSubresourceRange& subresourceRange);
 

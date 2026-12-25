@@ -178,13 +178,15 @@ namespace Nz
 		}
 		else
 		{
-			Vk::AutoCommandBuffer copyCommandBuffer = m_device.AllocateCommandBuffer(QueueType::Transfer);
+			auto [copyCommandBuffer, poolLock] = m_device.AllocateCommandBuffer(QueueType::Transfer);
 			if (!copyCommandBuffer->Begin(VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT))
 				return false;
 
 			copyCommandBuffer->CopyBuffer(m_stagingBuffer, m_buffer, m_stagingBufferSize);
 			if (!copyCommandBuffer->End())
 				return false;
+
+			poolLock.unlock();
 
 			Vk::QueueHandle transferQueue = m_device.GetQueue(m_device.GetDefaultFamilyIndex(QueueType::Transfer), 0);
 			if (!transferQueue.Submit(copyCommandBuffer))

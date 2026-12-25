@@ -16,6 +16,7 @@
 #include <NazaraUtils/StringHash.hpp>
 #include <vulkan/vulkan_core.h>
 #include <array>
+#include <mutex>
 #include <memory>
 #include <unordered_set>
 
@@ -44,7 +45,7 @@ namespace Nz
 				Device(Device&&) = delete;
 				~Device();
 
-				AutoCommandBuffer AllocateCommandBuffer(QueueType queueType);
+				std::pair<AutoCommandBuffer, std::unique_lock<std::mutex>> AllocateCommandBuffer(QueueType queueType);
 
 				bool Create(const Vk::PhysicalDevice& deviceInfo, const VkDeviceCreateInfo& createInfo, const VkAllocationCallbacks* allocator = nullptr);
 				inline void Destroy();
