@@ -80,7 +80,7 @@ namespace Nz
 		std::unique_ptr<GpuAsyncCommands> asyncTransfer = m_renderDevice.InstantiateAsyncCommands(QueueType::Graphics);
 		asyncTransfer->AddCommands([&](Nz::GpuCommandBufferBuilder& builder)
 		{
-			builder.TextureBarrier({ .srcStageMask = PipelineStage::BottomOfPipe, .dstStageMask = PipelineStage::AllGraphicsCommands, .srcAccessMask = {}, .dstAccessMask = MemoryAccess::TransferWrite, .oldLayout = TextureLayout::ColorInput, .newLayout = TextureLayout::TransferDestination, .texture = &dstTexture });
+			builder.TextureBarrier({ .srcStageMask = PipelineStage::BottomOfPipe, .dstStageMask = PipelineStage::Transfer, .srcAccessMask = {}, .dstAccessMask = MemoryAccess::TransferWrite, .oldLayout = TextureLayout::ColorInput, .newLayout = TextureLayout::TransferDestination, .texture = &dstTexture });
 		});
 
 		dstTexture.Update(*asyncTransfer, ptr, Boxui(rect.x, rect.y, 0, rect.width, rect.height, 1), srcWidth, srcHeight);
